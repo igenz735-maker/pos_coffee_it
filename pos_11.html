@@ -1,0 +1,2029 @@
+<!-- save data when close system -->
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>IT Coffee · POS with data persistence</title>
+    <!-- Google Fonts for Khmer -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* (styles unchanged, same as previous mobile-friendly version) */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Noto Sans Khmer', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        body {
+            background: #e7e9eb;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1.5rem;
+        }
+        .login-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            backdrop-filter: blur(4px);
+            padding: 1rem;
+        }
+        .login-card, .admin-card {
+            background: #fefcf9;
+            border-radius: 2rem;
+            padding: 2rem 1.5rem;
+            width: 100%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.4);
+            border: 2px solid #cbb29b;
+        }
+        .login-card h2, .admin-card h2 {
+            font-size: 2rem;
+            color: #34281f;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .login-tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            background: #ede8e2;
+            padding: 0.4rem;
+            border-radius: 3rem;
+        }
+        .login-tab {
+            flex: 1;
+            text-align: center;
+            padding: 0.6rem 1rem;
+            border-radius: 3rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.1s;
+            border: none;
+            background: transparent;
+            color: #4f3f33;
+        }
+        .login-tab.active {
+            background: white;
+            color: #2e241f;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .login-field {
+            margin-bottom: 1.2rem;
+        }
+        .login-field label {
+            display: block;
+            font-weight: 600;
+            color: #4a3629;
+            margin-bottom: 0.3rem;
+            font-size: 0.95rem;
+        }
+        .password-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .password-wrapper input {
+            width: 100%;
+            padding: 0.9rem 3rem 0.9rem 1.2rem;
+            border: 2px solid #e0d4c8;
+            border-radius: 3rem;
+            font-size: 1rem;
+            background: white;
+            outline: none;
+            font-family: inherit;
+        }
+        .password-wrapper input:focus {
+            border-color: #b48c63;
+            box-shadow: 0 0 0 3px rgba(180,140,99,0.2);
+        }
+        .password-toggle {
+            position: absolute;
+            right: 1.2rem;
+            cursor: pointer;
+            color: #8a6e58;
+            font-size: 1.2rem;
+            user-select: none;
+        }
+        .password-toggle:hover {
+            color: #b48c63;
+        }
+        .login-field input, .login-field select {
+            width: 100%;
+            padding: 0.9rem 1.2rem;
+            border: 2px solid #e0d4c8;
+            border-radius: 3rem;
+            font-size: 1rem;
+            background: white;
+            outline: none;
+            font-family: inherit;
+        }
+        .login-field input:focus, .login-field select:focus {
+            border-color: #b48c63;
+            box-shadow: 0 0 0 3px rgba(180,140,99,0.2);
+        }
+        .login-btn {
+            background: #2e241f;
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 1rem;
+            border-radius: 3rem;
+            font-weight: 700;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: 0.1s;
+            margin-top: 1rem;
+        }
+        .login-btn:hover {
+            background: #4a3729;
+        }
+        .error-message {
+            color: #b34a3c;
+            background: #ffe2d6;
+            padding: 0.8rem 1.2rem;
+            border-radius: 3rem;
+            margin-bottom: 1rem;
+            font-weight: 500;
+            display: none;
+            align-items: center;
+            gap: 6px;
+        }
+        .shift-info {
+            background: #f0e8e0;
+            border-radius: 2rem;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+        }
+        .seller-list {
+            margin: 1.5rem 0;
+            max-height: 250px;
+            overflow-y: auto;
+            border: 1px solid #e0d4c8;
+            border-radius: 1.5rem;
+            padding: 0.5rem;
+        }
+        .seller-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.7rem 1rem;
+            border-bottom: 1px dashed #d0bbaa;
+        }
+        .seller-item:last-child {
+            border-bottom: none;
+        }
+        .seller-info {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        .seller-shift {
+            font-size: 0.8rem;
+            color: #6b4f3a;
+        }
+        .seller-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .edit-seller, .delete-seller {
+            background: #f0e2d8;
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: none;
+            transition: 0.1s;
+        }
+        .edit-seller:hover {
+            background: #b48c63;
+            color: white;
+        }
+        .delete-seller:hover {
+            background: #d8b9a2;
+            color: white;
+        }
+        .add-seller-form {
+            background: #f5efe9;
+            border-radius: 1.5rem;
+            padding: 1.2rem;
+            margin-top: 1rem;
+        }
+        .form-row {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.8rem;
+            flex-wrap: wrap;
+        }
+        .form-row input, .form-row select {
+            flex: 1 1 150px;
+            padding: 0.7rem 1rem;
+            border: 1px solid #d0bbaa;
+            border-radius: 2rem;
+            font-family: inherit;
+            font-size: 0.9rem;
+        }
+        .small-btn {
+            background: #dccfbf;
+            border: none;
+            padding: 0.7rem 1.5rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        .small-btn:hover {
+            background: #c5b09b;
+        }
+        .back-btn {
+            background: transparent;
+            border: 1px solid #b48c63;
+            color: #2e241f;
+            margin-right: 0.5rem;
+        }
+        .pos-container {
+            max-width: 1400px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+            padding: 1.8rem 1.5rem 2rem 1.5rem;
+            display: none;
+        }
+        .top-header {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .shop-name {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: #2e241f;
+            color: #f8f1e1;
+            padding: 0.5rem 1.2rem;
+            border-radius: 3rem;
+            display: inline-block;
+            align-self: flex-start;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .shop-name i {
+            color: #c9a87c;
+            margin-right: 8px;
+        }
+        .header-stats {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            background: #f4f2f0;
+            padding: 0.8rem 1.2rem;
+            border-radius: 3rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .date-badge, .open-time, .cashier-badge, .shift-badge, .order-count {
+            padding: 0.3rem 0.8rem;
+            border-radius: 2rem;
+            font-size: 0.85rem;
+            white-space: nowrap;
+        }
+        .report-btn, .monthly-btn, .closeshop-btn, .logout-btn {
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+            white-space: nowrap;
+        }
+        .search-tab-row {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .search-wrapper {
+            width: 100%;
+        }
+        .tab-buttons {
+            width: 100%;
+            justify-content: center;
+        }
+        .main-panel {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+        .menu-section {
+            order: 1;
+        }
+        .payment-panel {
+            order: 2;
+        }
+        .category-block {
+            padding: 1rem;
+        }
+        .item-grid {
+            grid-template-columns: 1fr;
+        }
+        .special-item {
+            grid-column: span 1;
+        }
+        .cart-item-left {
+            flex-wrap: wrap;
+        }
+        .quantity-control {
+            margin-top: 0.3rem;
+        }
+        .place-order-area {
+            flex-direction: column;
+            gap: 0.8rem;
+            align-items: stretch;
+        }
+        .order-btn {
+            width: 100%;
+            justify-content: center;
+        }
+        .order-amount {
+            text-align: center;
+        }
+        .print-row {
+            flex-direction: column;
+        }
+        .print-btn {
+            width: 100%;
+            justify-content: center;
+        }
+        .exchange-rate-setting {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+        .exchange-rate-setting input {
+            width: 100%;
+        }
+        .menu-item-row {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+        .menu-item-actions {
+            align-self: flex-end;
+        }
+
+        /* Tablet and up */
+        @media (min-width: 600px) {
+            .top-header {
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-between;
+            }
+            .header-stats {
+                flex-wrap: wrap;
+                justify-content: flex-end;
+            }
+            .search-tab-row {
+                flex-direction: row;
+                align-items: center;
+            }
+            .tab-buttons {
+                width: auto;
+            }
+            .main-panel {
+                grid-template-columns: 2fr 1fr;
+            }
+            .item-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .special-item {
+                grid-column: span 2;
+            }
+            .place-order-area {
+                flex-direction: row;
+                align-items: center;
+            }
+            .order-btn {
+                width: auto;
+            }
+            .print-row {
+                flex-direction: row;
+            }
+            .print-btn {
+                width: auto;
+            }
+            .exchange-rate-setting {
+                flex-direction: row;
+                align-items: center;
+            }
+            .exchange-rate-setting input {
+                width: 120px;
+            }
+            .menu-item-row {
+                flex-direction: row;
+                align-items: center;
+            }
+        }
+
+        /* Additional mobile tweaks */
+        @media (max-width: 480px) {
+            .pos-container {
+                padding: 1rem;
+            }
+            .header-stats {
+                font-size: 0.75rem;
+                gap: 0.4rem;
+            }
+            .cashier-badge, .shift-badge, .order-count {
+                font-size: 0.75rem;
+            }
+            .report-btn, .monthly-btn, .closeshop-btn, .logout-btn {
+                padding: 0.4rem 0.8rem;
+                font-size: 0.75rem;
+            }
+            .item-name {
+                font-size: 0.9rem;
+            }
+            .item-price {
+                font-size: 0.8rem;
+            }
+        }
+        .category-header h2 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #352b23;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .item-count {
+            background: #e2d9d0;
+            padding: 0.2rem 0.9rem;
+            border-radius: 2rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #3a2c21;
+        }
+        .menu-item {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1rem 1rem 1rem 1.3rem;
+            border: 1px solid #e5dbd2;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+        .menu-item:hover {
+            border-color: #b48c63;
+            background: #fefcf9;
+            transform: scale(1.01);
+        }
+        .menu-item:active {
+            background: #e7ddd2;
+        }
+        .item-name {
+            font-weight: 600;
+            color: #2c241e;
+            font-size: 1rem;
+        }
+        .item-price {
+            font-weight: 700;
+            color: #866545;
+            background: #f3ede7;
+            padding: 0.2rem 0.8rem;
+            border-radius: 2rem;
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+        .special-item {
+            background: #f7f1ea;
+            border-left: 5px solid #c3a07f;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.4rem;
+        }
+        .special-row {
+            display: flex;
+            width: 100%;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .special-badge {
+            background: #b48c63;
+            color: white;
+            font-size: 0.7rem;
+            padding: 0.2rem 0.8rem;
+            border-radius: 2rem;
+        }
+        .modifier-text {
+            font-size: 0.85rem;
+            color: #7b624b;
+            background: #e9dfd5;
+            padding: 0.2rem 0.8rem;
+            border-radius: 1rem;
+        }
+        .price-large {
+            font-weight: 800;
+            color: #4f3724;
+            font-size: 1.1rem;
+        }
+        .payment-panel {
+            background: #f5efe9;
+            border-radius: 2rem;
+            padding: 1.5rem;
+            border: 1px solid #e0d4c8;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .cart-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+        .cart-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #34281f;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .clear-cart-btn {
+            background: #d6c5b8;
+            border: none;
+            color: #2e241f;
+            font-weight: 600;
+            font-size: 0.9rem;
+            padding: 0.4rem 1.2rem;
+            border-radius: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            transition: 0.1s;
+            border: 1px solid #b8a18b;
+        }
+        .clear-cart-btn:hover {
+            background: #c5af9c;
+        }
+        .cart-items {
+            max-height: 260px;
+            overflow-y: auto;
+            padding-right: 5px;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            margin-bottom: 0.5rem;
+        }
+        .cart-item {
+            background: white;
+            border-radius: 1.2rem;
+            padding: 0.6rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #dbcbbd;
+            font-size: 0.95rem;
+        }
+        .cart-item-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .cart-item-name {
+            font-weight: 600;
+        }
+        .cart-item-price {
+            color: #7b5436;
+            font-weight: 600;
+        }
+        .quantity-control {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: #f0e2d8;
+            border-radius: 2rem;
+            padding: 0.2rem;
+        }
+        .qty-btn {
+            background: white;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            cursor: pointer;
+            color: #4a3629;
+            border: 1px solid #cbb29b;
+            transition: 0.1s;
+        }
+        .qty-btn:hover {
+            background: #b48c63;
+            color: white;
+        }
+        .cart-item-remove {
+            color: #a16b47;
+            background: #f0e2d8;
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1rem;
+            border: none;
+            margin-left: 5px;
+        }
+        .cart-item-remove:hover {
+            background: #d8b9a2;
+            color: white;
+        }
+        .payment-details {
+            background: #e7dbcf;
+            border-radius: 1.5rem;
+            padding: 1.2rem;
+            margin-top: 0.3rem;
+        }
+        .payment-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.1rem;
+            padding: 0.5rem 0;
+            border-bottom: 1px dashed #cfb9a8;
+        }
+        .payment-row.total {
+            font-weight: 800;
+            font-size: 1.4rem;
+            border-bottom: none;
+            color: #2a1c12;
+            padding-top: 0.5rem;
+        }
+        .place-order-area {
+            background: #e7dbcf;
+            border-radius: 2rem;
+            padding: 1rem 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid #cbb29b;
+        }
+        .order-btn {
+            background: #2e241f;
+            border: none;
+            color: white;
+            font-weight: 700;
+            font-size: 1.2rem;
+            padding: 0.7rem 1.8rem;
+            border-radius: 3rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            box-shadow: 0 4px 10px -4px #7b624b;
+            transition: 0.1s;
+        }
+        .order-btn:hover {
+            background: #4a3729;
+        }
+        .order-amount {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #34281f;
+            background: white;
+            padding: 0.2rem 1.2rem;
+            border-radius: 3rem;
+        }
+        .print-row {
+            display: flex;
+            justify-content: center;
+            margin-top: 0.5rem;
+        }
+        .print-btn {
+            background: #6b4f3a;
+            border: none;
+            color: white;
+            font-weight: 600;
+            font-size: 1rem;
+            padding: 0.6rem 2rem;
+            border-radius: 3rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            transition: 0.1s;
+            border: 1px solid #8d6e53;
+        }
+        .print-btn:hover {
+            background: #7d6048;
+        }
+        hr {
+            border: 1px solid #e2d6cb;
+            margin: 0.5rem 0;
+        }
+        #print-receipt {
+            display: none;
+        }
+        @media print {
+            body > *:not(#print-receipt) {
+                display: none !important;
+            }
+            #print-receipt {
+                display: block !important;
+                background: white;
+                padding: 1.5rem;
+                font-family: 'Noto Sans Khmer', 'Courier New', monospace;
+                max-width: 360px;
+                margin: 0 auto;
+            }
+            #print-receipt .receipt-line {
+                display: flex;
+                justify-content: space-between;
+                margin: 0.2rem 0;
+            }
+            #print-receipt hr {
+                border-top: 1px dashed #000;
+                margin: 0.8rem 0;
+            }
+        }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 1rem;
+        }
+        .modal-content {
+            background: #fefcf9;
+            border-radius: 2rem;
+            padding: 1.5rem;
+            max-width: 500px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.3);
+            border: 1px solid #cbb29b;
+        }
+        .modal-content h2 {
+            font-size: 1.8rem;
+            color: #34281f;
+            margin-bottom: 1rem;
+            border-bottom: 2px dashed #dacfc4;
+            padding-bottom: 0.5rem;
+        }
+        .modal-content .stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px dotted #d0bbaa;
+            font-size: 0.9rem;
+        }
+        .modal-content .item-breakdown {
+            background: #f5efe9;
+            border-radius: 1rem;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-end;
+            margin-top: 1.5rem;
+        }
+        .modal-btn {
+            padding: 0.7rem 1.5rem;
+            border-radius: 3rem;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: 0.1s;
+        }
+        .modal-btn.close {
+            background: #e0d3c8;
+            color: #34281f;
+        }
+        .modal-btn.endday {
+            background: #2e241f;
+            color: white;
+        }
+        .modal-btn.endday:hover {
+            background: #4f3a2c;
+        }
+        .modal-btn.close:hover {
+            background: #d2c0b2;
+        }
+        .menu-management {
+            margin: 1.5rem 0;
+            background: #f5efe9;
+            border-radius: 1.5rem;
+            padding: 1rem;
+        }
+        .menu-category {
+            margin-bottom: 1.5rem;
+        }
+        .menu-category h3 {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+            color: #4a3629;
+            font-size: 1.1rem;
+        }
+        .menu-item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem;
+            border-bottom: 1px dashed #d0bbaa;
+        }
+        .menu-item-row:last-child {
+            border-bottom: none;
+        }
+        .menu-item-info {
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+        .menu-item-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+        .menu-item-actions button {
+            background: #f0e2d8;
+            border: none;
+            border-radius: 2rem;
+            padding: 0.3rem 1rem;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        .menu-item-actions button:hover {
+            background: #d8b9a2;
+        }
+        .add-product-btn {
+            background: #dccfbf;
+            border: none;
+            border-radius: 2rem;
+            padding: 0.5rem 1.2rem;
+            margin-top: 0.5rem;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        .add-product-btn:hover {
+            background: #c5b09b;
+        }
+        .exchange-rate-setting {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            background: #e7dbcf;
+            border-radius: 2rem;
+            padding: 0.8rem 1.2rem;
+        }
+        .exchange-rate-setting label {
+            font-weight: 600;
+            color: #4a3629;
+            font-size: 0.9rem;
+        }
+        .exchange-rate-setting input {
+            width: 120px;
+            padding: 0.5rem;
+            border-radius: 2rem;
+            border: 1px solid #b48c63;
+            text-align: right;
+            font-family: inherit;
+        }
+        .exchange-rate-setting button {
+            background: #2e241f;
+            color: white;
+            border: none;
+            padding: 0.5rem 1.2rem;
+            border-radius: 2rem;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        .exchange-rate-setting button:hover {
+            background: #4a3729;
+        }
+    </style>
+</head>
+<body>
+    <!-- LOGIN OVERLAY -->
+    <div class="login-overlay" id="loginOverlay">
+        <div class="login-card" id="loginCard">
+            <h2><i class="fas fa-mug-hot"></i> IT COFFEE</h2>
+            <div class="login-tabs">
+                <button class="login-tab active" id="tabSeller">Seller</button>
+                <button class="login-tab" id="tabAdmin">Admin</button>
+            </div>
+            <div class="error-message" id="loginError">
+                <i class="fas fa-exclamation-circle"></i> <span></span>
+            </div>
+            <div id="sellerLoginFields">
+                <div class="login-field">
+                    <label>ឈ្មោះអ្នកប្រើ</label>
+                    <input type="text" id="sellerUsername" placeholder="seller username">
+                </div>
+                <div class="login-field">
+                    <label>ពាក្យសម្ងាត់</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="sellerPassword" placeholder="••••••••">
+                        <i class="password-toggle fas fa-eye" data-target="sellerPassword"></i>
+                    </div>
+                </div>
+            </div>
+            <div id="adminLoginFields" style="display: none;">
+                <div class="login-field">
+                    <label>ឈ្មោះអ្នកប្រើ Admin</label>
+                    <input type="text" id="adminUsername" placeholder="admin username">
+                </div>
+                <div class="login-field">
+                    <label>ពាក្យសម្ងាត់ Admin</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="adminPassword" placeholder="••••••••">
+                        <i class="password-toggle fas fa-eye" data-target="adminPassword"></i>
+                    </div>
+                </div>
+            </div>
+            <button class="login-btn" id="loginBtn"><i class="fas fa-sign-in-alt"></i> ចូល</button>
+        </div>
+        <div class="admin-card" id="adminPanel" style="display: none;">
+            <h2><i class="fas fa-cog"></i> Admin Panel</h2>
+            <p>គ្រប់គ្រងអ្នកលក់, ម៉ឺនុយ, និងមើលរបាយការណ៍</p>
+            <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap;">
+                <button class="small-btn" id="adminDailyReport"><i class="fas fa-chart-bar"></i> ប្រចាំថ្ងៃ</button>
+                <button class="small-btn" id="adminMonthlyReport"><i class="fas fa-calendar-alt"></i> ប្រចាំខែ</button>
+            </div>
+            <!-- Seller login history -->
+            <div style="margin-bottom: 1.5rem; background: #f0e8e0; border-radius: 1.5rem; padding: 1rem;">
+                <h3 style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; font-size: 1rem;"><i class="fas fa-history"></i> ប្រវត្តិចូល</h3>
+                <div id="loginHistoryList" style="max-height: 150px; overflow-y: auto; font-size: 0.8rem;"></div>
+            </div>
+            <!-- Menu Management Section -->
+            <div class="menu-management">
+                <h3 style="display: flex; align-items: center; gap: 0.5rem; font-size: 1.1rem;"><i class="fas fa-utensils"></i> គ្រប់គ្រងម៉ឺនុយ</h3>
+                <!-- Exchange rate setting -->
+                <div class="exchange-rate-setting">
+                    <label>អត្រាប្តូរ 1$ =</label>
+                    <input type="number" id="exchangeRateInput" value="4000" min="1" step="1">
+                    <span>រៀល</span>
+                    <button id="updateExchangeRateBtn">រក្សាទុក</button>
+                </div>
+                <div id="menu-admin-container"></div>
+            </div>
+            <div class="seller-list" id="sellerList"></div>
+            <div class="add-seller-form" id="addSellerForm">
+                <h3 id="formTitle" style="font-size: 1rem;">បន្ថែមអ្នកលក់ថ្មី</h3>
+                <div class="form-row">
+                    <input type="text" id="newUsername" placeholder="ឈ្មោះអ្នកប្រើ">
+                    <div class="password-wrapper" style="flex: 1 1 150px;">
+                        <input type="password" id="newPassword" placeholder="ពាក្យសម្ងាត់">
+                        <i class="password-toggle fas fa-eye" data-target="newPassword"></i>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <input type="text" id="newName" placeholder="ឈ្មោះពេញ">
+                    <select id="newGender">
+                        <option value="female">ស្រី ♀️</option>
+                        <option value="male">ប្រុស ♂️</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <input type="number" id="newShiftStart" placeholder="ម៉ោងចូល" min="0" max="23" value="7">
+                    <input type="number" id="newShiftEnd" placeholder="ម៉ោងចេញ" min="0" max="23" value="19">
+                </div>
+                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    <button class="small-btn" id="addSellerBtn"><i class="fas fa-plus"></i> បន្ថែម</button>
+                    <button class="small-btn" id="cancelEditBtn" style="display: none;">បោះបង់</button>
+                </div>
+            </div>
+            <div style="margin-top: 2rem;">
+                <button class="small-btn back-btn" id="adminLogoutBtn"><i class="fas fa-sign-out-alt"></i> ចាកចេញ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POS CONTAINER (hidden initially) -->
+    <div class="pos-container" id="posContainer">
+        <div class="top-header">
+            <div class="shop-name"><i class="fas fa-mug-hot"></i> IT COFFEE</div>
+            <div class="header-stats">
+                <span class="date-badge">📅 Thu, 23 Jun</span>
+                <span class="open-time">🕒 19:01</span>
+                <span class="cashier-badge" id="cashierDisplay"><i class="fas fa-user-tie"></i> <span></span></span>
+                <span class="shift-badge" id="shiftDisplay"><i class="fas fa-clock"></i> <span></span></span>
+                <span class="order-count" id="orderCountDisplay"><i class="fas fa-clipboard-list"></i> 0</span>
+                <button class="report-btn" id="reportButton"><i class="fas fa-chart-bar"></i> ថ្ងៃ</button>
+                <button class="monthly-btn" id="monthlyButton"><i class="fas fa-calendar-alt"></i> ខែ</button>
+                <button class="closeshop-btn" id="closeShopButton"><i class="fas fa-store-alt"></i> បិទ</button>
+                <button class="logout-btn" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> ចាកចេញ</button>
+            </div>
+        </div>
+
+        <div class="search-tab-row">
+            <div class="search-wrapper">
+                <i class="fas fa-search"></i>
+                <input type="text" placeholder="ស្វែងរក...">
+            </div>
+            <div class="tab-buttons">
+                <span class="tab active"><i class="fas fa-check-circle"></i> មាន</span>
+                <span class="tab">ត្រូវដាក់ <i class="fas fa-chevron-down"></i></span>
+            </div>
+        </div>
+
+        <!-- DYNAMIC MENU WILL BE RENDERED HERE -->
+        <div class="main-panel">
+            <div class="menu-section" id="dynamic-menu-section"></div>
+            <div class="payment-panel">
+                <div class="cart-header">
+                    <div class="cart-title"><i class="fas fa-shopping-cart"></i> កន្ត្រក</div>
+                    <button class="clear-cart-btn" id="clearCartBtn"><i class="fas fa-trash-alt"></i> លុប</button>
+                </div>
+                <div class="cart-items" id="cart-items"></div>
+                <div class="payment-details">
+                    <div class="payment-row">
+                        <span>ប្រាក់រួម (USD)</span>
+                        <span class="value" id="subtotal">$0.00</span>
+                    </div>
+                    <div class="payment-row">
+                        <span>ប្រាក់រួម (រៀល)</span>
+                        <span class="value" id="subtotalKHR">៛0</span>
+                    </div>
+                    <div class="payment-row tax-row">
+                        <span>ពន្ធ 10% (USD)</span>
+                        <span class="value" id="tax">$0.00</span>
+                    </div>
+                    <div class="payment-row tax-row">
+                        <span>ពន្ធ 10% (រៀល)</span>
+                        <span class="value" id="taxKHR">៛0</span>
+                    </div>
+                    <div class="payment-row total">
+                        <span>សរុប (USD)</span>
+                        <span class="value" id="total">$0.00</span>
+                    </div>
+                    <div class="payment-row total">
+                        <span>សរុប (រៀល)</span>
+                        <span class="value" id="totalKHR">៛0</span>
+                    </div>
+                </div>
+                <div class="place-order-area">
+                    <button class="order-btn" id="placeOrderBtn"><i class="fas fa-check-circle"></i> ដាក់កម្ម៉ង់</button>
+                    <span class="order-amount" id="dueAmount">$0.00</span>
+                </div>
+                <div class="print-row">
+                    <button class="print-btn" id="printReceiptBtn"><i class="fas fa-print"></i> បោះពុម្ព</button>
+                </div>
+                <hr>
+                <div style="display:flex; justify-content:space-between; color:#8a6e58; font-size:0.8rem;">
+                    <span><i class="far fa-list-alt"></i> <span id="footerOrderCount">0</span> ថ្ងៃនេះ</span>
+                    <span><i class="fas fa-calculator"></i> ពន្ធស្វ័យ</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="print-receipt"></div>
+
+    <div class="modal-overlay" id="reportModal">
+        <div class="modal-content">
+            <h2 id="modalTitle"><i class="fas fa-chart-pie"></i> របាយការណ៍</h2>
+            <div id="reportContent"></div>
+            <div class="modal-actions">
+                <button class="modal-btn close" id="modalClose">បិទ</button>
+                <button class="modal-btn endday" id="modalEndDay" style="display: none;">បញ្ចប់ថ្ងៃ</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const ADMIN_USERNAME = 'admin';
+            const ADMIN_PASSWORD = 'admin';
+
+            // Default data if localStorage is empty
+            const defaultSellers = [
+                { username: 'somaly', password: '123', name: 'Somaly', gender: 'female', shiftStart: 7, shiftEnd: 14 },
+                { username: 'sokha', password: '123', name: 'Sokha', gender: 'male', shiftStart: 13, shiftEnd: 20 },
+                { username: 'dara', password: '123', name: 'Dara', gender: 'male', shiftStart: 7, shiftEnd: 19 }
+            ];
+            const defaultMenuData = {
+                coffee: [
+                    { name: 'Espresso', price: 4.2 },
+                    { name: 'Cappuchino', price: 3.3 },
+                    { name: 'Latte', price: 4.0 },
+                    { name: 'Americano', price: 4.0 }
+                ],
+                tea: [
+                    { name: 'Lattes', price: 4.0 },
+                    { name: 'Americano', price: 4.0 }
+                ],
+                snack: [
+                    { name: 'Mudza Americano (Med, Less Sugar)', price: 20.42, isSpecial: true }
+                ]
+            };
+            const defaultExchangeRate = 4000;
+            const defaultLoginHistory = [];
+            const defaultDailyOrders = [];
+            const defaultDailyArchive = [];
+
+            // Load data from localStorage or use defaults
+            function loadFromLocalStorage() {
+                try {
+                    const savedSellers = localStorage.getItem('pos_sellers');
+                    sellers = savedSellers ? JSON.parse(savedSellers) : JSON.parse(JSON.stringify(defaultSellers));
+
+                    const savedMenu = localStorage.getItem('pos_menu');
+                    menuData = savedMenu ? JSON.parse(savedMenu) : JSON.parse(JSON.stringify(defaultMenuData));
+
+                    const savedRate = localStorage.getItem('pos_exchangeRate');
+                    exchangeRate = savedRate ? parseInt(savedRate, 10) : defaultExchangeRate;
+
+                    const savedHistory = localStorage.getItem('pos_loginHistory');
+                    loginHistory = savedHistory ? JSON.parse(savedHistory) : [];
+
+                    const savedOrders = localStorage.getItem('pos_dailyOrders');
+                    dailyOrders = savedOrders ? JSON.parse(savedOrders) : [];
+
+                    const savedArchive = localStorage.getItem('pos_dailyArchive');
+                    dailyArchive = savedArchive ? JSON.parse(savedArchive) : [];
+                } catch (e) {
+                    console.error('Error loading from localStorage', e);
+                    // Fallback to defaults
+                    sellers = JSON.parse(JSON.stringify(defaultSellers));
+                    menuData = JSON.parse(JSON.stringify(defaultMenuData));
+                    exchangeRate = defaultExchangeRate;
+                    loginHistory = [];
+                    dailyOrders = [];
+                    dailyArchive = [];
+                }
+            }
+
+            // Save all data to localStorage
+            function saveToLocalStorage() {
+                try {
+                    localStorage.setItem('pos_sellers', JSON.stringify(sellers));
+                    localStorage.setItem('pos_menu', JSON.stringify(menuData));
+                    localStorage.setItem('pos_exchangeRate', exchangeRate.toString());
+                    localStorage.setItem('pos_loginHistory', JSON.stringify(loginHistory));
+                    localStorage.setItem('pos_dailyOrders', JSON.stringify(dailyOrders));
+                    localStorage.setItem('pos_dailyArchive', JSON.stringify(dailyArchive));
+                } catch (e) {
+                    console.error('Error saving to localStorage', e);
+                }
+            }
+
+            // Initialize data
+            let sellers, menuData, exchangeRate, loginHistory, dailyOrders, dailyArchive;
+            loadFromLocalStorage();
+
+            const genderIcons = { female: '♀️', male: '♂️' };
+
+            // DOM elements
+            const loginOverlay = document.getElementById('loginOverlay');
+            const loginCard = document.getElementById('loginCard');
+            const adminPanel = document.getElementById('adminPanel');
+            const tabSeller = document.getElementById('tabSeller');
+            const tabAdmin = document.getElementById('tabAdmin');
+            const sellerLoginFields = document.getElementById('sellerLoginFields');
+            const adminLoginFields = document.getElementById('adminLoginFields');
+            const loginError = document.getElementById('loginError');
+            const errorSpan = loginError.querySelector('span');
+            const loginBtn = document.getElementById('loginBtn');
+            const sellerUsername = document.getElementById('sellerUsername');
+            const sellerPassword = document.getElementById('sellerPassword');
+            const adminUsername = document.getElementById('adminUsername');
+            const adminPassword = document.getElementById('adminPassword');
+            const adminLogoutBtn = document.getElementById('adminLogoutBtn');
+            const sellerListDiv = document.getElementById('sellerList');
+            const addSellerBtn = document.getElementById('addSellerBtn');
+            const newUsername = document.getElementById('newUsername');
+            const newPassword = document.getElementById('newPassword');
+            const newName = document.getElementById('newName');
+            const newGender = document.getElementById('newGender');
+            const newShiftStart = document.getElementById('newShiftStart');
+            const newShiftEnd = document.getElementById('newShiftEnd');
+            const cancelEditBtn = document.getElementById('cancelEditBtn');
+            const formTitle = document.getElementById('formTitle');
+            const loginHistoryDiv = document.getElementById('loginHistoryList');
+            const menuAdminContainer = document.getElementById('menu-admin-container');
+            const exchangeRateInput = document.getElementById('exchangeRateInput');
+            const updateExchangeRateBtn = document.getElementById('updateExchangeRateBtn');
+            const posContainer = document.getElementById('posContainer');
+            const cashierDisplaySpan = document.querySelector('#cashierDisplay span');
+            const shiftDisplaySpan = document.querySelector('#shiftDisplay span');
+            const dynamicMenuSection = document.getElementById('dynamic-menu-section');
+
+            let editingIndex = -1;
+
+            // Set exchange rate input to current value
+            exchangeRateInput.value = exchangeRate;
+
+            function formatKHR(amount) {
+                return '៛' + Math.round(amount).toLocaleString();
+            }
+            function formatUSD(amount) {
+                return '$' + amount.toFixed(2);
+            }
+
+            function setupPasswordToggles() {
+                document.querySelectorAll('.password-toggle').forEach(icon => {
+                    icon.addEventListener('click', function() {
+                        const targetId = this.getAttribute('data-target');
+                        const input = document.getElementById(targetId);
+                        if (input) {
+                            const type = input.getAttribute('type') === 'password' ? 'text' : 'password';
+                            input.setAttribute('type', type);
+                            this.classList.toggle('fa-eye');
+                            this.classList.toggle('fa-eye-slash');
+                        }
+                    });
+                });
+            }
+            window.addEventListener('load', setupPasswordToggles);
+
+            updateExchangeRateBtn.addEventListener('click', () => {
+                const newRate = parseInt(exchangeRateInput.value, 10);
+                if (newRate && newRate > 0) {
+                    exchangeRate = newRate;
+                    saveToLocalStorage();
+                    renderPOSMenu();
+                    renderCart();
+                    alert('អត្រាប្តូរប្រាក់ត្រូវបានធ្វើបច្ចុប្បន្នភាព');
+                } else {
+                    alert('សូមបញ្ចូលចំនួនត្រឹមត្រូវ');
+                }
+            });
+
+            function renderPOSMenu() {
+                if (!dynamicMenuSection) return;
+                let html = '';
+
+                html += '<div class="category-block"><div class="category-header"><h2><i class="fas fa-coffee"></i> កាហ្វេ</h2><span class="item-count">' + menuData.coffee.length + '</span></div><div class="item-grid">';
+                menuData.coffee.forEach(item => {
+                    const khr = item.price * exchangeRate;
+                    html += `<div class="menu-item" data-name="${item.name}" data-price="${item.price}"><span class="item-name">${item.name}</span><span class="item-price">${formatUSD(item.price)} / ${formatKHR(khr)}</span></div>`;
+                });
+                html += '</div></div>';
+
+                html += '<div class="category-block"><div class="category-header"><h2><i class="fas fa-leaf"></i> តែ</h2><span class="item-count">' + menuData.tea.length + '</span></div><div class="item-grid">';
+                menuData.tea.forEach(item => {
+                    const khr = item.price * exchangeRate;
+                    html += `<div class="menu-item" data-name="${item.name}" data-price="${item.price}"><span class="item-name">${item.name}</span><span class="item-price">${formatUSD(item.price)} / ${formatKHR(khr)}</span></div>`;
+                });
+                html += '</div></div>';
+
+                html += '<div class="category-block"><div class="category-header"><h2><i class="fas fa-cookie-bite"></i> អាហារសម្រន់</h2><span class="item-count">' + menuData.snack.length + '</span></div><div class="item-grid snack-grid">';
+                menuData.snack.forEach(item => {
+                    if (item.isSpecial) {
+                        const khr = item.price * exchangeRate;
+                        html += `<div class="menu-item special-item" data-name="${item.name}" data-price="${item.price}">`;
+                        html += '<div class="special-row"><span class="item-name">🍩 Mudza Americano</span><span class="special-badge">មានកំណត់</span></div>';
+                        html += '<div class="special-row"><span class="modifier-text">មធ្យម · ស្ករតិច</span><span class="price-large">$18.42 / ' + formatKHR(18.42 * exchangeRate) + '</span></div>';
+                        html += '<div class="special-row"><span style="color:#996633;"><i class="fas fa-plus-circle"></i> +$2 បន្ថែម</span><span class="item-price">$2.00 / ' + formatKHR(2 * exchangeRate) + '</span></div>';
+                        html += '<div style="font-size:0.8rem; color:#886e56;">នៅសល់ 10</div>';
+                        html += '</div>';
+                    } else {
+                        const khr = item.price * exchangeRate;
+                        html += `<div class="menu-item" data-name="${item.name}" data-price="${item.price}"><span class="item-name">${item.name}</span><span class="item-price">${formatUSD(item.price)} / ${formatKHR(khr)}</span></div>`;
+                    }
+                });
+                html += '</div></div>';
+                dynamicMenuSection.innerHTML = html;
+
+                document.querySelectorAll('.menu-item').forEach(item => {
+                    item.addEventListener('click', (e) => {
+                        const name = item.getAttribute('data-name');
+                        const price = parseFloat(item.getAttribute('data-price'));
+                        if (name && !isNaN(price)) addToCart(name, price);
+                    });
+                });
+            }
+
+            function renderMenuAdmin() {
+                if (!menuAdminContainer) return;
+                let html = '';
+
+                html += '<div class="menu-category"><h3>☕ កាហ្វេ</h3>';
+                menuData.coffee.forEach((item, index) => {
+                    html += `<div class="menu-item-row"><span class="menu-item-info">${item.name} - ${formatUSD(item.price)} / ${formatKHR(item.price * exchangeRate)}</span>`;
+                    html += `<div class="menu-item-actions"><button class="edit-menu-item" data-category="coffee" data-index="${index}"><i class="fas fa-pencil-alt"></i> កែ</button>`;
+                    html += `<button class="delete-menu-item" data-category="coffee" data-index="${index}"><i class="fas fa-trash"></i> លុប</button></div></div>`;
+                });
+                html += `<button class="add-product-btn" data-category="coffee"><i class="fas fa-plus"></i> បន្ថែមកាហ្វេ</button></div>`;
+
+                html += '<div class="menu-category"><h3>🍵 តែ</h3>';
+                menuData.tea.forEach((item, index) => {
+                    html += `<div class="menu-item-row"><span class="menu-item-info">${item.name} - ${formatUSD(item.price)} / ${formatKHR(item.price * exchangeRate)}</span>`;
+                    html += `<div class="menu-item-actions"><button class="edit-menu-item" data-category="tea" data-index="${index}"><i class="fas fa-pencil-alt"></i> កែ</button>`;
+                    html += `<button class="delete-menu-item" data-category="tea" data-index="${index}"><i class="fas fa-trash"></i> លុប</button></div></div>`;
+                });
+                html += `<button class="add-product-btn" data-category="tea"><i class="fas fa-plus"></i> បន្ថែមតែ</button></div>`;
+
+                html += '<div class="menu-category"><h3>🍪 អាហារសម្រន់</h3>';
+                menuData.snack.forEach((item, index) => {
+                    html += `<div class="menu-item-row"><span class="menu-item-info">${item.name} - ${formatUSD(item.price)} / ${formatKHR(item.price * exchangeRate)}</span>`;
+                    html += `<div class="menu-item-actions"><button class="edit-menu-item" data-category="snack" data-index="${index}"><i class="fas fa-pencil-alt"></i> កែ</button>`;
+                    html += `<button class="delete-menu-item" data-category="snack" data-index="${index}"><i class="fas fa-trash"></i> លុប</button></div></div>`;
+                });
+                html += `<button class="add-product-btn" data-category="snack"><i class="fas fa-plus"></i> បន្ថែមអាហារសម្រន់</button></div>`;
+                menuAdminContainer.innerHTML = html;
+
+                // Attach event listeners for add buttons with currency selection
+                document.querySelectorAll('.add-product-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const category = btn.getAttribute('data-category');
+                        const name = prompt('បញ្ចូលឈ្មោះមុខទំនិញ:');
+                        if (!name) return;
+                        const priceStr = prompt('បញ្ចូលតម្លៃ (ឧ. 4.2 ឬ 4000):');
+                        const price = parseFloat(priceStr);
+                        if (isNaN(price) || price <= 0) { alert('តម្លៃមិនត្រឹមត្រូវ'); return; }
+                        const currency = prompt('ជ្រើសរើសរូបិយប័ណ្ណ (USD ឬ KHR):', 'USD').toUpperCase();
+                        let finalPrice = price;
+                        if (currency === 'KHR') {
+                            finalPrice = price / exchangeRate;
+                        } else if (currency !== 'USD') {
+                            alert('រូបិយប័ណ្ណមិនត្រឹមត្រូវ ប្រើ USD ជំនួសវិញ');
+                        }
+                        finalPrice = Math.round(finalPrice * 100) / 100;
+                        menuData[category].push({ name, price: finalPrice });
+                        saveToLocalStorage();
+                        renderMenuAdmin();
+                        renderPOSMenu();
+                    });
+                });
+
+                // Edit buttons with currency selection
+                document.querySelectorAll('.edit-menu-item').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const category = btn.getAttribute('data-category');
+                        const index = parseInt(btn.getAttribute('data-index'), 10);
+                        const item = menuData[category][index];
+                        const newName = prompt('កែឈ្មោះមុខទំនិញ:', item.name);
+                        if (newName === null) return;
+                        const priceStr = prompt('កែតម្លៃ (បច្ចុប្បន្ន ' + item.price + ' USD):', item.price);
+                        const newPrice = parseFloat(priceStr);
+                        if (isNaN(newPrice) || newPrice <= 0) { alert('តម្លៃមិនត្រឹមត្រូវ'); return; }
+                        const currency = prompt('ជ្រើសរើសរូបិយប័ណ្ណ (USD ឬ KHR):', 'USD').toUpperCase();
+                        let finalPrice = newPrice;
+                        if (currency === 'KHR') {
+                            finalPrice = newPrice / exchangeRate;
+                        } else if (currency !== 'USD') {
+                            alert('រូបិយប័ណ្ណមិនត្រឹមត្រូវ ប្រើ USD ជំនួសវិញ');
+                        }
+                        finalPrice = Math.round(finalPrice * 100) / 100;
+                        const isSpecial = item.isSpecial || false;
+                        menuData[category][index] = { name: newName, price: finalPrice, isSpecial };
+                        saveToLocalStorage();
+                        renderMenuAdmin();
+                        renderPOSMenu();
+                    });
+                });
+
+                // Delete buttons
+                document.querySelectorAll('.delete-menu-item').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const category = btn.getAttribute('data-category');
+                        const index = parseInt(btn.getAttribute('data-index'), 10);
+                        if (confirm('តើអ្នកពិតជាចង់លុបមុខទំនិញនេះទេ?')) {
+                            menuData[category].splice(index, 1);
+                            saveToLocalStorage();
+                            renderMenuAdmin();
+                            renderPOSMenu();
+                        }
+                    });
+                });
+            }
+
+            function renderLoginHistory() {
+                if (!loginHistoryDiv) return;
+                if (loginHistory.length === 0) {
+                    loginHistoryDiv.innerHTML = '<p style="color:#8a6e58; text-align:center;">មិនទាន់មានកំណត់ត្រាចូលទេ។</p>';
+                    return;
+                }
+                let html = '';
+                [...loginHistory].reverse().forEach(entry => {
+                    const logoutStr = entry.logoutTime ? entry.logoutTime : 'កំពុងចូល';
+                    html += `<div class="stat-row" style="font-size:0.8rem; padding:0.3rem 0;"><span>${entry.sellerName} (${entry.shift})</span><span>${entry.loginTime} – ${logoutStr}</span></div>`;
+                });
+                loginHistoryDiv.innerHTML = html;
+            }
+
+            function renderSellerList() {
+                sellerListDiv.innerHTML = '';
+                sellers.forEach((seller, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'seller-item';
+                    div.innerHTML = `
+                        <div>
+                            <div class="seller-info">${seller.name} (${seller.username}) ${genderIcons[seller.gender]}</div>
+                            <div class="seller-shift">វេន: ${seller.shiftStart}:00–${seller.shiftEnd}:00</div>
+                        </div>
+                        <div class="seller-actions">
+                            <button class="edit-seller" data-index="${index}"><i class="fas fa-pencil-alt"></i></button>
+                            <button class="delete-seller" data-index="${index}"><i class="fas fa-trash"></i></button>
+                        </div>
+                    `;
+                    sellerListDiv.appendChild(div);
+                });
+
+                document.querySelectorAll('.delete-seller').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const index = btn.getAttribute('data-index');
+                        if (index !== null) {
+                            sellers.splice(index, 1);
+                            saveToLocalStorage();
+                            renderSellerList();
+                            if (editingIndex === parseInt(index)) resetForm();
+                        }
+                    });
+                });
+
+                document.querySelectorAll('.edit-seller').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const index = btn.getAttribute('data-index');
+                        if (index !== null) {
+                            const seller = sellers[index];
+                            newUsername.value = seller.username;
+                            newPassword.value = seller.password;
+                            newName.value = seller.name;
+                            newGender.value = seller.gender;
+                            newShiftStart.value = seller.shiftStart;
+                            newShiftEnd.value = seller.shiftEnd;
+                            editingIndex = parseInt(index);
+                            formTitle.innerText = 'កែអ្នកលក់';
+                            addSellerBtn.innerHTML = '<i class="fas fa-save"></i> រក្សាទុក';
+                            cancelEditBtn.style.display = 'inline-block';
+                        }
+                    });
+                });
+            }
+
+            function resetForm() {
+                newUsername.value = ''; newPassword.value = ''; newName.value = '';
+                newGender.value = 'female'; newShiftStart.value = '7'; newShiftEnd.value = '19';
+                editingIndex = -1;
+                formTitle.innerText = 'បន្ថែមអ្នកលក់ថ្មី';
+                addSellerBtn.innerHTML = '<i class="fas fa-plus"></i> បន្ថែម';
+                cancelEditBtn.style.display = 'none';
+            }
+
+            function handleAddUpdate() {
+                const username = newUsername.value.trim();
+                const password = newPassword.value.trim();
+                const name = newName.value.trim();
+                const gender = newGender.value;
+                const shiftStart = parseInt(newShiftStart.value, 10);
+                const shiftEnd = parseInt(newShiftEnd.value, 10);
+                if (!username || !password || !name || isNaN(shiftStart) || isNaN(shiftEnd)) {
+                    alert('សូមបំពេញព័ត៌មានទាំងអស់'); return;
+                }
+                if (shiftStart < 0 || shiftStart > 23 || shiftEnd < 0 || shiftEnd > 23) {
+                    alert('ម៉ោងវេនត្រូវនៅចន្លោះ 0-23'); return;
+                }
+                const existing = sellers.findIndex(s => s.username === username);
+                if (existing !== -1 && existing !== editingIndex) {
+                    alert('ឈ្មោះអ្នកប្រើនេះមានរួចហើយ'); return;
+                }
+                if (editingIndex === -1) {
+                    sellers.push({ username, password, name, gender, shiftStart, shiftEnd });
+                } else {
+                    sellers[editingIndex] = { username, password, name, gender, shiftStart, shiftEnd };
+                }
+                saveToLocalStorage();
+                renderSellerList();
+                resetForm();
+            }
+
+            addSellerBtn.addEventListener('click', handleAddUpdate);
+            cancelEditBtn.addEventListener('click', resetForm);
+
+            adminLogoutBtn.addEventListener('click', () => {
+                adminPanel.style.display = 'none';
+                loginCard.style.display = 'block';
+                tabSeller.click();
+                resetForm();
+            });
+
+            tabSeller.addEventListener('click', () => {
+                tabSeller.classList.add('active');
+                tabAdmin.classList.remove('active');
+                sellerLoginFields.style.display = 'block';
+                adminLoginFields.style.display = 'none';
+            });
+            tabAdmin.addEventListener('click', () => {
+                tabAdmin.classList.add('active');
+                tabSeller.classList.remove('active');
+                adminLoginFields.style.display = 'block';
+                sellerLoginFields.style.display = 'none';
+            });
+
+            function setupAdminReportButtons() {
+                const adminDaily = document.getElementById('adminDailyReport');
+                const adminMonthly = document.getElementById('adminMonthlyReport');
+                if (adminDaily) {
+                    const newDaily = adminDaily.cloneNode(true);
+                    adminDaily.parentNode.replaceChild(newDaily, adminDaily);
+                    newDaily.addEventListener('click', function() {
+                        const todayOrders = getTodayOrders();
+                        showReport(todayOrders, [], 'របាយការណ៍ប្រចាំថ្ងៃ (Admin)', false, true, false);
+                    });
+                }
+                if (adminMonthly) {
+                    const newMonthly = adminMonthly.cloneNode(true);
+                    adminMonthly.parentNode.replaceChild(newMonthly, adminMonthly);
+                    newMonthly.addEventListener('click', function() {
+                        const { active, archive } = getCurrentMonthData();
+                        showReport(active, archive, 'របាយការណ៍ប្រចាំខែ (Admin)', false, false, true);
+                    });
+                }
+            }
+
+            loginBtn.addEventListener('click', () => {
+                const isAdminTab = tabAdmin.classList.contains('active');
+                if (isAdminTab) {
+                    const user = adminUsername.value.trim();
+                    const pass = adminPassword.value.trim();
+                    if (user === ADMIN_USERNAME && pass === ADMIN_PASSWORD) {
+                        loginCard.style.display = 'none';
+                        adminPanel.style.display = 'block';
+                        renderSellerList();
+                        renderLoginHistory();
+                        renderMenuAdmin();
+                        loginError.style.display = 'none';
+                        resetForm();
+                        setupAdminReportButtons();
+                    } else {
+                        errorSpan.innerText = 'ឈ្មោះអ្នកប្រើ ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ';
+                        loginError.style.display = 'flex';
+                    }
+                } else {
+                    const user = sellerUsername.value.trim();
+                    const pass = sellerPassword.value.trim();
+                    const seller = sellers.find(s => s.username === user && s.password === pass);
+                    if (!seller) {
+                        errorSpan.innerText = 'ឈ្មោះអ្នកប្រើ ឬពាក្យសម្ងាត់មិនត្រឹមត្រូវ';
+                        loginError.style.display = 'flex';
+                        return;
+                    }
+                    const now = new Date();
+                    const hour = now.getHours();
+                    if (hour < seller.shiftStart || hour >= seller.shiftEnd) {
+                        errorSpan.innerText = `វេនរបស់អ្នកគឺ ${seller.shiftStart}:00–${seller.shiftEnd}:00 ។ ម៉ោងបច្ចុប្បន្នមិនអនុញ្ញាតទេ។`;
+                        loginError.style.display = 'flex';
+                        return;
+                    }
+                    loginError.style.display = 'none';
+
+                    const loginTime = now.toLocaleString();
+                    loginHistory.push({
+                        sellerName: `${seller.name} ${genderIcons[seller.gender]}`,
+                        loginTime: loginTime,
+                        logoutTime: null,
+                        shift: `${seller.shiftStart}:00–${seller.shiftEnd}:00`
+                    });
+                    saveToLocalStorage();
+                    renderLoginHistory();
+
+                    cashierDisplaySpan.innerText = `${seller.name} ${genderIcons[seller.gender]}`;
+                    shiftDisplaySpan.innerText = `${seller.shiftStart}:00–${seller.shiftEnd}:00`;
+                    loginOverlay.style.display = 'none';
+                    posContainer.style.display = 'block';
+                }
+            });
+
+            document.getElementById('logoutBtn').addEventListener('click', () => {
+                const currentSeller = cashierDisplaySpan.innerText;
+                const now = new Date();
+                for (let i = loginHistory.length - 1; i >= 0; i--) {
+                    if (loginHistory[i].sellerName === currentSeller && loginHistory[i].logoutTime === null) {
+                        loginHistory[i].logoutTime = now.toLocaleString();
+                        break;
+                    }
+                }
+                saveToLocalStorage();
+                renderLoginHistory();
+
+                cart = [];
+                renderCart();
+                posContainer.style.display = 'none';
+                loginOverlay.style.display = 'flex';
+                loginCard.style.display = 'block';
+                adminPanel.style.display = 'none';
+                tabSeller.click();
+                sellerUsername.value = '';
+                sellerPassword.value = '';
+            });
+
+            let cart = [];
+
+            function findCartIndex(name, price) {
+                return cart.findIndex(item => item.name === name && item.price === price);
+            }
+
+            function updateOrderCount() {
+                const today = new Date();
+                const todayOrders = dailyOrders.filter(order => {
+                    const orderDate = new Date(order.date);
+                    return orderDate.toDateString() === today.toDateString();
+                });
+                const count = todayOrders.length;
+                document.getElementById('orderCountDisplay').innerHTML = `<i class="fas fa-clipboard-list"></i> ${count}`;
+                document.getElementById('footerOrderCount').innerText = count;
+            }
+
+            function renderCart() {
+                const container = document.getElementById('cart-items');
+                const subtotalSpan = document.getElementById('subtotal');
+                const subtotalKHRSpan = document.getElementById('subtotalKHR');
+                const taxSpan = document.getElementById('tax');
+                const taxKHRSpan = document.getElementById('taxKHR');
+                const totalSpan = document.getElementById('total');
+                const totalKHRSpan = document.getElementById('totalKHR');
+                const dueSpan = document.getElementById('dueAmount');
+
+                container.innerHTML = '';
+
+                if (cart.length === 0) {
+                    container.innerHTML = '<div style="text-align:center; color:#ab8e78; padding:1rem;">— បន្ថែមមុខទំនិញ —</div>';
+                    subtotalSpan.innerText = '$0.00'; subtotalKHRSpan.innerText = '៛0';
+                    taxSpan.innerText = '$0.00'; taxKHRSpan.innerText = '៛0';
+                    totalSpan.innerText = '$0.00'; totalKHRSpan.innerText = '៛0';
+                    dueSpan.innerText = '$0.00';
+                    return;
+                }
+
+                let subtotal = 0;
+                cart.forEach((item, index) => {
+                    const itemTotal = item.price * item.quantity;
+                    subtotal += itemTotal;
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'cart-item';
+                    itemDiv.innerHTML = `
+                        <div class="cart-item-left">
+                            <span class="cart-item-name">${item.name}</span>
+                            <span class="cart-item-price">${formatUSD(item.price)} / ${formatKHR(item.price * exchangeRate)}</span>
+                            <div class="quantity-control">
+                                <button class="qty-btn" data-index="${index}" data-change="-1"><i class="fas fa-minus"></i></button>
+                                <span style="min-width: 24px; text-align:center; font-weight:600;">${item.quantity}</span>
+                                <button class="qty-btn" data-index="${index}" data-change="+1"><i class="fas fa-plus"></i></button>
+                            </div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:0.5rem;">
+                            <span style="font-weight:600;">${formatUSD(itemTotal)} / ${formatKHR(itemTotal * exchangeRate)}</span>
+                            <span class="cart-item-remove" data-index="${index}"><i class="fas fa-trash-alt"></i></span>
+                        </div>
+                    `;
+                    container.appendChild(itemDiv);
+                });
+
+                document.querySelectorAll('.qty-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const index = btn.getAttribute('data-index');
+                        const change = parseInt(btn.getAttribute('data-change'), 10);
+                        if (index !== null && !isNaN(change)) {
+                            const idx = parseInt(index, 10);
+                            const item = cart[idx];
+                            const newQty = item.quantity + change;
+                            if (newQty <= 0) {
+                                cart.splice(idx, 1);
+                            } else {
+                                item.quantity = newQty;
+                            }
+                            renderCart();
+                        }
+                    });
+                });
+
+                document.querySelectorAll('.cart-item-remove').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const index = btn.getAttribute('data-index');
+                        if (index !== null) {
+                            cart.splice(parseInt(index), 1);
+                            renderCart();
+                        }
+                    });
+                });
+
+                const tax = subtotal * 0.1;
+                const total = subtotal + tax;
+
+                subtotalSpan.innerText = formatUSD(subtotal);
+                subtotalKHRSpan.innerText = formatKHR(subtotal * exchangeRate);
+                taxSpan.innerText = formatUSD(tax);
+                taxKHRSpan.innerText = formatKHR(tax * exchangeRate);
+                totalSpan.innerText = formatUSD(total);
+                totalKHRSpan.innerText = formatKHR(total * exchangeRate);
+                dueSpan.innerText = formatUSD(total);
+            }
+
+            function addToCart(name, price) {
+                const idx = findCartIndex(name, price);
+                if (idx >= 0) {
+                    cart[idx].quantity += 1;
+                } else {
+                    cart.push({ name, price, quantity: 1 });
+                }
+                renderCart();
+            }
+
+            document.getElementById('clearCartBtn').addEventListener('click', () => {
+                cart = [];
+                renderCart();
+            });
+
+            document.getElementById('placeOrderBtn').addEventListener('click', () => {
+                if (cart.length === 0) { alert('មិនទាន់មានមុខទំនិញទេ។'); return; }
+                let subtotal = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
+                let tax = subtotal * 0.1;
+                let total = subtotal + tax;
+                const orderItems = cart.map(item => ({ ...item }));
+                const sellerName = cashierDisplaySpan.innerText;
+
+                dailyOrders.push({
+                    items: orderItems,
+                    subtotal,
+                    tax,
+                    total,
+                    seller: sellerName,
+                    date: new Date()
+                });
+                saveToLocalStorage();
+                updateOrderCount();
+                alert(`ដាក់ការកម្ម៉ង់ដោយជោគជ័យ! សរុប: ${formatUSD(total)} (${formatKHR(total * exchangeRate)})`);
+                cart = [];
+                renderCart();
+            });
+
+            document.getElementById('printReceiptBtn').addEventListener('click', () => {
+                if (cart.length === 0) { alert('មិនមានទំនិញសម្រាប់បោះពុម្ពទេ។'); return; }
+                let subtotal = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
+                let tax = subtotal * 0.1;
+                let total = subtotal + tax;
+                let dateStr = new Date().toLocaleString();
+                let itemsHtml = '';
+                cart.forEach(item => {
+                    const lineTotalUSD = item.price * item.quantity;
+                    const lineTotalKHR = lineTotalUSD * exchangeRate;
+                    itemsHtml += `<div class="receipt-line"><span>${item.quantity} x ${item.name}</span><span>${formatUSD(lineTotalUSD)} / ${formatKHR(lineTotalKHR)}</span></div>`;
+                });
+                let receiptHtml = `
+                    <h2>🍵 IT COFFEE</h2>
+                    <div style="text-align:center;">${dateStr}</div>
+                    <div style="text-align:center; margin-bottom:1rem;">អ្នកលក់: ${cashierDisplaySpan.innerText}</div>
+                    <hr>${itemsHtml}<hr>
+                    <div class="receipt-line"><span>ប្រាក់រួម</span><span>${formatUSD(subtotal)} / ${formatKHR(subtotal * exchangeRate)}</span></div>
+                    <div class="receipt-line"><span>ពន្ធ (10%)</span><span>${formatUSD(tax)} / ${formatKHR(tax * exchangeRate)}</span></div>
+                    <div class="receipt-line" style="font-weight:700;"><span>សរុប</span><span>${formatUSD(total)} / ${formatKHR(total * exchangeRate)}</span></div>
+                    <hr><div style="text-align:center;">សូមអរគុណ! ☕</div>
+                `;
+                document.getElementById('print-receipt').innerHTML = receiptHtml;
+                window.print();
+            });
+
+            function getTodayOrders() {
+                const today = new Date();
+                return dailyOrders.filter(order => {
+                    const orderDate = new Date(order.date);
+                    return orderDate.toDateString() === today.toDateString();
+                });
+            }
+
+            function getCurrentMonthData() {
+                const now = new Date();
+                const currentMonth = now.getMonth();
+                const currentYear = now.getFullYear();
+                const activeMonthOrders = dailyOrders.filter(order => {
+                    const d = new Date(order.date);
+                    return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+                });
+                const archiveMonth = dailyArchive.filter(entry => {
+                    const [year, month] = entry.date.split('-').map(Number);
+                    return year === currentYear && month === currentMonth + 1;
+                });
+                return { active: activeMonthOrders, archive: archiveMonth };
+            }
+
+            function generateReport(orders, archiveEntries, title, bySeller = false, showClosers = false) {
+                let totalOrders = orders.length + archiveEntries.reduce((sum, e) => sum + e.orderCount, 0);
+                let totalRevenue = orders.reduce((acc, o) => acc + o.total, 0) + archiveEntries.reduce((acc, e) => acc + e.totalRevenue, 0);
+                let totalTax = orders.reduce((acc, o) => acc + o.tax, 0) + archiveEntries.reduce((acc, e) => acc + e.totalTax, 0);
+                let totalItems = orders.reduce((acc, o) => acc + o.items.reduce((sum, i) => sum + i.quantity, 0), 0) + archiveEntries.reduce((acc, e) => acc + e.items.reduce((sum, i) => sum + i.quantity, 0), 0);
+
+                let html = `
+                    <div class="stats">
+                        <div class="stat-row"><span>ការកម្ម៉ង់សរុប:</span><span>${totalOrders}</span></div>
+                        <div class="stat-row"><span>ចំនួនកែវសរុប:</span><span>${totalItems}</span></div>
+                        <div class="stat-row"><span>ចំណូលសរុប (USD):</span><span>$${totalRevenue.toFixed(2)}</span></div>
+                        <div class="stat-row"><span>ពន្ធសរុប (USD):</span><span>$${totalTax.toFixed(2)}</span></div>
+                    </div>
+                `;
+
+                if (bySeller) {
+                    let sellerMap = new Map();
+                    orders.forEach(order => {
+                        const seller = order.seller || 'Unknown';
+                        let data = sellerMap.get(seller) || { count: 0, revenue: 0, items: 0 };
+                        data.count++; data.revenue += order.total; data.items += order.items.reduce((sum, i) => sum + i.quantity, 0);
+                        sellerMap.set(seller, data);
+                    });
+                    archiveEntries.forEach(entry => {
+                        const seller = entry.seller;
+                        let data = sellerMap.get(seller) || { count: 0, revenue: 0, items: 0 };
+                        data.count += entry.orderCount; data.revenue += entry.totalRevenue; data.items += entry.items.reduce((sum, i) => sum + i.quantity, 0);
+                        sellerMap.set(seller, data);
+                    });
+
+                    let sellerHtml = '<div class="item-breakdown"><h3 style="margin-bottom:0.5rem;">លក់តាមអ្នកលក់ (វេន)</h3>';
+                    for (let [seller, data] of sellerMap.entries()) {
+                        sellerHtml += `<div class="stat-row"><span>${seller}</span><span>${data.count} កម្ម៉ង់, ${data.items} កែវ, $${data.revenue.toFixed(2)}</span></div>`;
+                    }
+                    sellerHtml += '</div>';
+                    html += sellerHtml;
+                }
+
+                if (showClosers && archiveEntries.length > 0) {
+                    let closersHtml = '<div class="item-breakdown"><h3 style="margin-bottom:0.5rem;">ការបិទហាងប្រចាំថ្ងៃ (តាមអ្នកលក់)</h3>';
+                    const sorted = [...archiveEntries].sort((a, b) => b.date.localeCompare(a.date));
+                    sorted.forEach(entry => {
+                        closersHtml += `<div class="stat-row"><span>${entry.date} – ${entry.seller}</span><span>${entry.orderCount} កម្ម៉ង់, ${entry.items.reduce((sum,i)=>sum+i.quantity,0)} កែវ, $${entry.totalRevenue.toFixed(2)}</span></div>`;
+                    });
+                    closersHtml += '</div>';
+                    html += closersHtml;
+                }
+
+                let itemMap = new Map();
+                orders.forEach(order => {
+                    order.items.forEach(item => {
+                        let key = item.name;
+                        let curr = itemMap.get(key) || { qty: 0, revenue: 0 };
+                        curr.qty += item.quantity;
+                        curr.revenue += item.price * item.quantity;
+                        itemMap.set(key, curr);
+                    });
+                });
+                archiveEntries.forEach(entry => {
+                    entry.items.forEach(item => {
+                        let key = item.name;
+                        let curr = itemMap.get(key) || { qty: 0, revenue: 0 };
+                        curr.qty += item.quantity;
+                        curr.revenue += item.revenue;
+                        itemMap.set(key, curr);
+                    });
+                });
+
+                let breakdownHtml = '<div class="item-breakdown"><h3 style="margin-bottom:0.5rem;">មុខទំនិញដែលបានលក់</h3>';
+                for (let [name, data] of itemMap.entries()) {
+                    breakdownHtml += `<div class="stat-row"><span>${name} (${data.qty} កែវ)</span><span>$${data.revenue.toFixed(2)}</span></div>`;
+                }
+                breakdownHtml += '</div>';
+                html += breakdownHtml;
+
+                html += `<p style="text-align:right; color:#6b4f3a;"><i class="far fa-clock"></i> ត្រឹមម៉ោង ${new Date().toLocaleString()}</p>`;
+                return html;
+            }
+
+            function showReport(orders, archiveEntries, title, showEndDay = false, bySeller = false, showClosers = false) {
+                document.getElementById('modalTitle').innerHTML = `<i class="fas fa-chart-pie"></i> ${title}`;
+                document.getElementById('reportContent').innerHTML = generateReport(orders, archiveEntries, title, bySeller, showClosers);
+                const modal = document.getElementById('reportModal');
+                const endDayBtn = document.getElementById('modalEndDay');
+                endDayBtn.style.display = showEndDay ? 'inline-block' : 'none';
+                modal.style.display = 'flex';
+            }
+
+            document.getElementById('reportButton').addEventListener('click', () => {
+                const todayOrders = getTodayOrders();
+                showReport(todayOrders, [], 'របាយការណ៍ប្រចាំថ្ងៃ', false, true, false);
+            });
+
+            document.getElementById('monthlyButton').addEventListener('click', () => {
+                const { active, archive } = getCurrentMonthData();
+                showReport(active, archive, 'របាយការណ៍ប្រចាំខែ', false, false, true);
+            });
+
+            document.getElementById('closeShopButton').addEventListener('click', () => {
+                const todayOrders = getTodayOrders();
+                showReport(todayOrders, [], 'របាយការណ៍ប្រចាំថ្ងៃ', true, true, false);
+            });
+
+            document.getElementById('modalClose').addEventListener('click', () => {
+                document.getElementById('reportModal').style.display = 'none';
+            });
+
+            document.getElementById('modalEndDay').addEventListener('click', () => {
+                const today = new Date();
+                const todayOrders = dailyOrders.filter(order => {
+                    const orderDate = new Date(order.date);
+                    return orderDate.toDateString() === today.toDateString();
+                });
+
+                if (todayOrders.length === 0) {
+                    alert('គ្មានការកម្ម៉ង់ថ្ងៃនេះដើម្បីទុកក្នុងប័ណ្ណសារទេ។');
+                    document.getElementById('reportModal').style.display = 'none';
+                    return;
+                }
+
+                let sellerGroups = new Map();
+                todayOrders.forEach(order => {
+                    const seller = order.seller;
+                    if (!sellerGroups.has(seller)) {
+                        sellerGroups.set(seller, { orders: [], totalRevenue: 0, totalTax: 0, items: new Map() });
+                    }
+                    const group = sellerGroups.get(seller);
+                    group.orders.push(order);
+                    group.totalRevenue += order.total;
+                    group.totalTax += order.tax;
+
+                    order.items.forEach(item => {
+                        const itemKey = item.name;
+                        if (!group.items.has(itemKey)) {
+                            group.items.set(itemKey, { name: item.name, quantity: 0, revenue: 0 });
+                        }
+                        const itemData = group.items.get(itemKey);
+                        itemData.quantity += item.quantity;
+                        itemData.revenue += item.price * item.quantity;
+                    });
+                });
+
+                const dateStr = today.toISOString().split('T')[0];
+                for (let [seller, group] of sellerGroups.entries()) {
+                    const itemsArray = [];
+                    for (let [name, data] of group.items.entries()) {
+                        itemsArray.push({ name: data.name, quantity: data.quantity, revenue: data.revenue });
+                    }
+                    dailyArchive.push({
+                        date: dateStr,
+                        seller: seller,
+                        orderCount: group.orders.length,
+                        totalRevenue: group.totalRevenue,
+                        totalTax: group.totalTax,
+                        items: itemsArray
+                    });
+                }
+
+                dailyOrders = dailyOrders.filter(order => {
+                    const orderDate = new Date(order.date);
+                    return orderDate.toDateString() !== today.toDateString();
+                });
+
+                saveToLocalStorage();
+                alert(`បិទហាងរួចរាល់។ បានទុក ${todayOrders.length} ការកម្ម៉ង់ក្នុងប័ណ្ណសារ។`);
+                updateOrderCount();
+                document.getElementById('reportModal').style.display = 'none';
+            });
+
+            // Initial render
+            window.addEventListener('load', () => {
+                renderPOSMenu();
+                // Cart remains empty initially, but we can set a default cart if needed
+                cart = []; // clear cart on load
+                renderCart();
+
+                // Prepopulate daily orders from loaded data
+                updateOrderCount();
+                // Render admin panel if needed (but it's hidden initially)
+                if (adminPanel.style.display === 'block') {
+                    renderSellerList();
+                    renderLoginHistory();
+                    renderMenuAdmin();
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
